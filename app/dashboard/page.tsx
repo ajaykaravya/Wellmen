@@ -1252,9 +1252,9 @@ function OverviewContent() {
           addLabel="Add Query"
           secondaryHref={isAdmin ? "/dashboard/query-management" : "/dashboard/my-query-management"}
           secondaryLabel="View All"
-          renderActions={(q) => (
+          renderActions={(q) => !isAdmin ? null : (
             <div className="flex gap-2">
-              <Link className="mt-1" href={isAdmin ? `/dashboard/query-management/${q.id}` : `/dashboard/my-query-management/${q.id}`}>
+              <Link className="mt-1" href={`/dashboard/query-management/${q.id}`}>
                 <button className="rbac-link" type="button" title="Edit">
                   <FaEdit size={18} />
                 </button>

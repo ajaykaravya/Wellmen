@@ -65,16 +65,16 @@ export async function GET(req, { params }) {
   const loaded = await loadAllowedTodo(req, params);
   if (!loaded.ok) return loaded.res;
 
-  return NextResponse.json(serializeTodo(loaded.todo, loaded.userId));
+  return NextResponse.json(serializeTodo(loaded.todo, loaded.userId, loaded.isAdmin));
 }
 
 export async function PUT(req, { params }) {
   const loaded = await loadAllowedTodo(req, params);
   if (!loaded.ok) return loaded.res;
 
-  if (!loaded.isAdmin && !loaded.canManage) {
+  if (!loaded.isAdmin) {
     return NextResponse.json(
-      { error: "You can only modify tasks created by or assigned to you." },
+      { error: "Only Admin or Manager can edit tasks. Use Update to change status or comments." },
       { status: 403 },
     );
   }
@@ -187,7 +187,7 @@ export async function PUT(req, { params }) {
     include: buildTodoInclude,
   });
 
-  return NextResponse.json(serializeTodo(todo, loaded.userId));
+  return NextResponse.json(serializeTodo(todo, loaded.userId, loaded.isAdmin));
 }
 
 export async function PATCH(req, { params }) {
@@ -195,7 +195,9 @@ export async function PATCH(req, { params }) {
   if (!loaded.ok) return loaded.res;
 
   const body = await req.json();
-  const isLimitedUser = !loaded.isAdmin && !loaded.canManage;
+  // Creators and assignees may update status and comments only; changing
+  // anything else is an edit, which is Admin/Manager only.
+  const isLimitedUser = !loaded.isAdmin;
 
   if (isLimitedUser) {
     const triedRestrictedField =
@@ -205,7 +207,7 @@ export async function PATCH(req, { params }) {
 
     if (triedRestrictedField) {
       return NextResponse.json(
-        { error: "You can only update status and comments for this todo." },
+        { error: "You can only update status and comments for this task." },
         { status: 403 },
       );
     }
@@ -277,16 +279,16 @@ export async function PATCH(req, { params }) {
     include: buildTodoInclude,
   });
 
-  return NextResponse.json(serializeTodo(todo, loaded.userId));
+  return NextResponse.json(serializeTodo(todo, loaded.userId, loaded.isAdmin));
 }
 
 export async function DELETE(req, { params }) {
   const loaded = await loadAllowedTodo(req, params);
   if (!loaded.ok) return loaded.res;
 
-  if (!loaded.isAdmin && !loaded.canManage) {
+  if (!loaded.isAdmin) {
     return NextResponse.json(
-      { error: "You can only delete tasks created by or assigned to you." },
+      { error: "Only Admin or Manager can delete tasks." },
       { status: 403 },
     );
   }

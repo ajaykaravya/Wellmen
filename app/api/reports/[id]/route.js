@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth } from "@/lib/rbac";
+import { canManageRecords, requireAuth } from "@/lib/rbac";
 import { saveReportImages, saveReportVideos } from "../_utils/upload";
 
 export const runtime = "nodejs";
@@ -69,11 +69,11 @@ const serializeReport = (report, userId, isAdmin) => ({
   createdByName: report.createdBy
     ? `${report.createdBy.firstName} ${report.createdBy.lastName}`.trim()
     : "-",
-  canManage: isAdmin || report.createdById === userId,
+  canManage: Boolean(isAdmin),
   createdAt: report.createdAt,
 });
 
-async function loadAllowedReport(req, params) {
+async function loadAllowedReport(req, params, { forChange = false } = {}) {
   const gate = await requireAuth(req);
   if (!gate.ok) return gate;
 
@@ -104,11 +104,12 @@ async function loadAllowedReport(req, params) {
     };
   }
 
-  const isAdmin = gate.auth?.role === "Admin" || gate.auth?.role === "Manager";
+  const isAdmin = canManageRecords(gate.auth);
   const userId = gate.auth?.user?.id || "";
-  const canManage = report.createdById === userId;
+  const isOwner = report.createdById === userId;
 
-  if (!isAdmin && !canManage) {
+  // Owners may view their own report; only Admin/Manager may change it.
+  if (forChange ? !isAdmin : !isAdmin && !isOwner) {
     return {
       ok: false,
       res: NextResponse.json({ error: "Forbidden." }, { status: 403 }),
@@ -128,7 +129,7 @@ export async function GET(req, { params }) {
 }
 
 export async function PUT(req, { params }) {
-  const loaded = await loadAllowedReport(req, params);
+  const loaded = await loadAllowedReport(req, params, { forChange: true });
   if (!loaded.ok) return loaded.res;
 
   try {
@@ -225,7 +226,7 @@ export async function PUT(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
-  const loaded = await loadAllowedReport(req, params);
+  const loaded = await loadAllowedReport(req, params, { forChange: true });
   if (!loaded.ok) return loaded.res;
 
   await prisma.dailyReport.delete({ where: { id: loaded.report.id } });

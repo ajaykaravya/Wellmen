@@ -81,7 +81,7 @@ export async function GET(req) {
   ]);
 
   return NextResponse.json({
-    data: queries.map((query) => serializeQuery(query, userId)),
+    data: queries.map((query) => serializeQuery(query, userId, isAdmin)),
     page,
     pageSize,
     total,
@@ -151,7 +151,7 @@ export async function POST(req) {
       },
     });
 
-    return NextResponse.json(serializeQuery(query, userId || ""), {
+    return NextResponse.json(serializeQuery(query, userId || "", isAdminRole(gate.auth)), {
       status: 201,
     });
   } catch (error) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth } from "@/lib/rbac";
+import { canManageRecords, requireAuth } from "@/lib/rbac";
 import { buildInFilter, findIdsByMultiTableSearch } from "@/lib/mysql-search";
 import { saveReportImages, saveReportVideos } from "./_utils/upload";
 import { firestore } from "@/lib/firebase-admin";
@@ -56,7 +56,7 @@ const serializeReport = (report, userId, isAdmin) => ({
   createdByName: report.createdBy
     ? `${report.createdBy.firstName} ${report.createdBy.lastName}`.trim()
     : "-",
-  canManage: isAdmin || report.createdById === userId,
+  canManage: Boolean(isAdmin),
   createdAt: report.createdAt,
 });
 
@@ -434,7 +434,7 @@ export async function POST(req) {
     }
 
     return NextResponse.json(
-      serializeReport(created, gate.auth?.user?.id || "", false),
+      serializeReport(created, gate.auth?.user?.id || "", canManageRecords(gate.auth)),
       { status: 201 },
     );
   } catch (error) {

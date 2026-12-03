@@ -92,7 +92,7 @@ const buildAssignee = (todo) =>
       }
     : null;
 
-export const serializeTodo = (todo, userId) => ({
+export const serializeTodo = (todo, userId, isAdmin = false) => ({
   id: todo.id,
   description: todo.description,
   comments: todo.comments,
@@ -119,8 +119,8 @@ export const serializeTodo = (todo, userId) => ({
   assigneeId: todo.assigneeId,
   assignee: buildAssignee(todo),
   createdById: todo.createdById,
-  canManage: Boolean(
-    userId && (todo.createdById === userId || todo.assigneeId === userId),
-  ),
+  // Edit/delete is Admin/Manager only. Creators and assignees can still
+  // update status and comments (PATCH), which doesn't depend on this flag.
+  canManage: Boolean(isAdmin),
   createdAt: todo.createdAt,
 });

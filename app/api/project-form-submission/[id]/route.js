@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/rbac";
+import { RECORD_MANAGER_ROLES, requireRole } from "@/lib/rbac";
 
 export async function GET(req, { params }) {
   const gate = await requireRole(req, ["Admin", "Manager"]);
@@ -68,6 +68,9 @@ export async function GET(req, { params }) {
 }
 
 export async function PUT(req, { params }) {
+  const gate = await requireRole(req, RECORD_MANAGER_ROLES);
+  if (!gate.ok) return gate.res;
+
   const { id } = await params;
 
   const body = await req.json();

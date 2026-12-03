@@ -211,7 +211,7 @@ export async function GET(req) {
     }),
   ]);
 
-  const data = todos.map((todo) => serializeTodo(todo, userId));
+  const data = todos.map((todo) => serializeTodo(todo, userId, isAdmin));
 
   return NextResponse.json({
     data,
@@ -343,7 +343,7 @@ export async function POST(req) {
       include: buildTodoInclude,
     });
 
-    return NextResponse.json(serializeTodo(todo, userId), { status: 201 });
+    return NextResponse.json(serializeTodo(todo, userId, isAdmin), { status: 201 });
   } catch (error) {
     console.error("Error creating task:", error);
     return NextResponse.json(

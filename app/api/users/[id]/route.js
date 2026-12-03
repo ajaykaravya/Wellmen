@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, getAuthorizationContext } from "@/lib/auth";
-import { requireAnyPermission } from "@/lib/rbac";
+import { canManageRecords, requireAnyPermission } from "@/lib/rbac";
 
 const resolveId = async (params) => String((await params)?.id || "").trim();
 
@@ -59,9 +59,12 @@ export async function PUT(req, { params }) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
+  // Editing other people is Admin/Manager only, whatever permissions a role
+  // has been given; changing your own profile follows update_profile.
   const canEditAll =
-    auth.permissions.includes("edit_user") ||
-    auth.permissions.includes("manage_employees");
+    canManageRecords(auth) &&
+    (auth.permissions.includes("edit_user") ||
+      auth.permissions.includes("manage_employees"));
   const canUpdateSelf = auth.permissions.includes("update_profile");
   const isSelf = auth.user.id === id;
   if (!canEditAll && (!isSelf || !canUpdateSelf)) {
@@ -119,7 +122,7 @@ export async function PUT(req, { params }) {
     }
 
     if (roleId || roleName) {
-      if (!auth.permissions.includes("assign_roles")) {
+      if (!canManageRecords(auth) || !auth.permissions.includes("assign_roles")) {
         return NextResponse.json({ error: "Forbidden." }, { status: 403 });
       }
       const role = await prisma.role.findFirst({
@@ -179,6 +182,9 @@ export async function DELETE(req, { params }) {
     "manage_employees",
   ]);
   if (!gate.ok) return gate.res;
+  if (!canManageRecords(gate.auth)) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
 
   const existing = await prisma.user.findUnique({
     where: { id },

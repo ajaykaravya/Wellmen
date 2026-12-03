@@ -15,6 +15,9 @@
 import { defineConfig } from "@prisma/config"
 import { config } from "dotenv"
 
+// .env.local (local DB) wins over .env, same as in Next.js. dotenv never
+// overwrites a variable that is already set, so the first file loaded wins.
+config({ path: ".env.local" })
 config({ path: ".env" })
 
 export default defineConfig({

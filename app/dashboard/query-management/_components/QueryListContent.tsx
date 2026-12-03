@@ -303,24 +303,30 @@ export default function QueryListContent({
       {
         header: "Action",
         id: "action",
-        cell: ({ row }) => (
-          <div className="rbac-inline-actions flex gap-2">
-            <button
-              className="rbac-link"
-              type="button"
-              onClick={() => handleEdit(row.original)}
-            >
-              <FaEdit />
-            </button>
-            <button
-              className="rbac-link danger"
-              type="button"
-              onClick={() => handleDelete(row.original)}
-            >
-              <FaTrash />
-            </button>
-          </div>
-        ),
+        // Edit/delete is Admin/Manager only.
+        cell: ({ row }) =>
+          isAdmin ? (
+            <div className="rbac-inline-actions flex gap-2">
+              <button
+                className="rbac-link"
+                type="button"
+                onClick={() => handleEdit(row.original)}
+                title="Edit"
+              >
+                <FaEdit />
+              </button>
+              <button
+                className="rbac-link danger"
+                type="button"
+                onClick={() => handleDelete(row.original)}
+                title="Delete"
+              >
+                <FaTrash />
+              </button>
+            </div>
+          ) : (
+            <span className="rbac-muted">-</span>
+          ),
       },
     ],
     [handleDelete, handleEdit, isAdmin],
@@ -466,7 +472,7 @@ export default function QueryListContent({
                   emptyLabel={emptyMessage}
                   showCount={false}
                   collapsible={false}
-                  renderActions={(query) => (
+                  renderActions={(query) => !isAdmin ? null : (
                     <div className="flex justify-end">
                       <button
                         className="rbac-link"

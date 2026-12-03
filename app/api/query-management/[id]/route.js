@@ -17,12 +17,19 @@ export async function GET(req, { params }) {
   const loaded = await loadAllowedQuery(req, params);
   if (!loaded.ok) return loaded.res;
 
-  return NextResponse.json(serializeQuery(loaded.query, loaded.userId));
+  return NextResponse.json(serializeQuery(loaded.query, loaded.userId, loaded.isAdmin));
 }
 
 export async function PUT(req, { params }) {
   const loaded = await loadAllowedQuery(req, params);
   if (!loaded.ok) return loaded.res;
+
+  if (!loaded.isAdmin) {
+    return NextResponse.json(
+      { error: "Only Admin or Manager can edit queries." },
+      { status: 403 },
+    );
+  }
 
   const contentType = req.headers.get("content-type") || "";
   const isMultipart = contentType.includes("multipart/form-data");
@@ -89,7 +96,7 @@ export async function PUT(req, { params }) {
       },
     });
 
-    return NextResponse.json(serializeQuery(query, loaded.userId));
+    return NextResponse.json(serializeQuery(query, loaded.userId, loaded.isAdmin));
   } catch (error) {
     console.error("Failed to update query", error);
     return NextResponse.json(
@@ -102,6 +109,13 @@ export async function PUT(req, { params }) {
 export async function DELETE(req, { params }) {
   const loaded = await loadAllowedQuery(req, params);
   if (!loaded.ok) return loaded.res;
+
+  if (!loaded.isAdmin) {
+    return NextResponse.json(
+      { error: "Only Admin or Manager can delete queries." },
+      { status: 403 },
+    );
+  }
 
   await prisma.queryManagement.delete({ where: { id: loaded.query.id } });
   return NextResponse.json({ ok: true });
